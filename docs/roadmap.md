@@ -41,7 +41,6 @@ Suggestions that haven't been decided on.
 - **Rate limits** on all the public sign-in endpoints.
 - **Structured logs.** Optional JSON output, following the same rules about secrets.
 - **Readiness check.** Report whether Seerr can be reached, separately from `/health`.
-- **Images for ARM** as well as x86.
 - **Signed images** with a software bill of materials.
 - **Tests against a real Seerr** in CI, to catch changes in new Seerr versions.
 - **Setup guides** for common reverse proxies.
