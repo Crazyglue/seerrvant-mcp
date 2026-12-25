@@ -4,6 +4,26 @@ An MCP server for [Seerr](https://github.com/seerr-team/seerr). Each person sign
 
 No Seerr API key, no database, no volume, no secrets to manage. One small Docker container.
 
+## Why use this one?
+
+**It's made for a Seerr that several people share.** Most other projects connect with Seerr's API key, which acts as the admin. That's fine if you're the only one using it. When you share it with family or friends, everyone becomes the admin:
+
+| | With one shared admin key | With seerrvant-mcp |
+|---|---|---|
+| Who a request belongs to | The admin | The person who asked |
+| Approval | Skipped, because the admin doesn't need it | Follows that person's permissions |
+| Request limits | The admin's | That person's own |
+| Other people's requests | Anyone can see them, and delete them if there's a tool for it | Only people Seerr allows |
+| Requester tags in Radarr and Sonarr | Always the admin | The person who asked |
+| Adding someone | Share access to your admin key | They sign in with the Seerr account they already have |
+| If the server is compromised | The admin key is there to steal | No admin key to steal |
+
+Some other projects do tell people apart, but usually by keeping the admin key and having you set up each person or token yourself. Here you run one container, share one address, and manage people in Seerr as you already do.
+
+**Being considered next:** showing how many requests you have left, and sign-in with Jellyfin and Emby accounts. See the [roadmap](docs/roadmap.md).
+
+**When another project may suit you better:** you're the only user, you want to manage Radarr, Sonarr or Seerr's settings too, or you need trending lists or issue reports, which this server doesn't have yet. It also only works with Claude for now.
+
 ## Tools
 
 - `search_media`: search for movies and TV shows.
