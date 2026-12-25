@@ -22,7 +22,6 @@ Suggestions that haven't been decided on.
 
 - **Jellyfin and Emby accounts.** Seerr has `POST /auth/jellyfin` for these. It could share the form for local accounts.
 - **Sign out.** End the Seerr session when someone disconnects, through an OAuth revocation endpoint and Seerr's `POST /auth/logout`.
-- **Other MCP clients.** Let the server owner add redirect addresses to the allowlist. Only Claude's are allowed today.
 - **Seerr's CSRF protection.** Support it, so it no longer has to be turned off.
 - **External sign-in,** such as Authentik. Seerr can't log people in with another service's token, so this would need a Seerr API key, which goes against the design goals, or a way to get the user's Plex token.
 

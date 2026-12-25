@@ -51,9 +51,12 @@ pub async fn show(
         return bad_link();
     };
     // Never redirect until the client and its address are known to be good.
-    let redirect_uri = match (params.client_id.as_deref(), params.redirect_uri) {
-        (Some(CLIENT_ID), Some(uri)) if redirect::is_allowed(&uri) => uri,
-        _ => return bad_link(),
+    let (Some(CLIENT_ID), Some(redirect_uri)) = (params.client_id.as_deref(), params.redirect_uri)
+    else {
+        return bad_link();
+    };
+    let Some(app) = redirect::client(&redirect_uri, &state.config.allowed_redirect_uris) else {
+        return bad_link();
     };
     if params
         .state
@@ -64,6 +67,7 @@ pub async fn show(
     }
     let mut client = ClientRequest {
         redirect_uri,
+        app,
         code_challenge: String::new(),
         state: params.state,
     };
@@ -292,7 +296,7 @@ fn method_not_offered() -> Response {
     pages::message(
         StatusCode::BAD_REQUEST,
         "Sign-in method not available",
-        "This sign-in doesn't offer that method. Start again from Claude.",
+        "This sign-in doesn't offer that method. Start again from your AI app.",
     )
 }
 
@@ -321,7 +325,7 @@ pub async fn plex_callback(
             StatusCode::BAD_REQUEST,
             "Sign-in cancelled",
             "This sign-in was started in a different browser. If someone sent you the link, \
-             don't use it. Otherwise, start again from Claude.",
+             don't use it. Otherwise, start again from your AI app.",
         );
     }
     let Some(pin) = &sign_in.pin else {
@@ -336,7 +340,7 @@ pub async fn plex_callback(
                 StatusCode::OK,
                 "Not signed in yet",
                 "Plex hasn't confirmed your sign-in. If you approved it, reload this page. \
-                 Otherwise, start again from Claude.",
+                 Otherwise, start again from your AI app.",
             );
         }
         Err(error) => {
@@ -364,7 +368,7 @@ pub async fn plex_callback(
             return pages::message(
                 StatusCode::BAD_GATEWAY,
                 "Couldn't sign in to Seerr",
-                "Something went wrong between this server and Seerr. Start again from Claude.",
+                "Something went wrong between this server and Seerr. Start again from your AI app.",
             );
         }
     };
@@ -421,7 +425,7 @@ fn bad_link() -> Response {
     pages::message(
         StatusCode::BAD_REQUEST,
         "This link doesn't work",
-        "The sign-in request isn't valid. Start again from Claude.",
+        "The sign-in request isn't valid. Start again from your AI app.",
     )
 }
 
@@ -429,7 +433,7 @@ fn expired() -> Response {
     pages::message(
         StatusCode::BAD_REQUEST,
         "Sign-in expired",
-        "This sign-in has expired or was already used. Start again from Claude.",
+        "This sign-in has expired or was already used. Start again from your AI app.",
     )
 }
 

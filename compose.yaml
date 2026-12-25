@@ -14,6 +14,9 @@ services:
       SEERR_URL: http://seerr:5055
       # Required: the public HTTPS address Claude connects to, no path.
       PUBLIC_URL: https://seerrvant-mcp.example.com
+      # Optional: redirect addresses of other AI apps, separated by commas.
+      # Common apps already work. See the README.
+      # ALLOWED_REDIRECT_URIS: https://chat.example.com/oauth/callback
       # Optional: port inside the container, default 8080. If you change it,
       # change the second number under `ports` too.
       # PORT: "8080"

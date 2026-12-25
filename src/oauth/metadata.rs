@@ -44,13 +44,23 @@ pub struct Registration {
 }
 
 /// Nothing is stored: every client gets the same ID, and the redirect address
-/// is checked again when it is used.
-pub async fn register(body: Result<Json<Registration>, JsonRejection>) -> Response {
-    let Ok(Json(Registration { redirect_uris })) = body else {
+/// is checked again when it is used. Some clients register several addresses,
+/// so the reply lists only the ones that will work.
+pub async fn register(
+    State(state): State<Arc<AppState>>,
+    body: Result<Json<Registration>, JsonRejection>,
+) -> Response {
+    let Ok(Json(Registration { mut redirect_uris })) = body else {
         return error("invalid_client_metadata", "Expected JSON client metadata");
     };
-    if redirect_uris.is_empty() || !redirect_uris.iter().all(|uri| redirect::is_allowed(uri)) {
-        return error("invalid_redirect_uri", "Only Claude can sign in here");
+    redirect_uris
+        .retain(|uri| redirect::client(uri, &state.config.allowed_redirect_uris).is_some());
+    if redirect_uris.is_empty() {
+        return error(
+            "invalid_redirect_uri",
+            "This app isn't allowed to sign in here. The server's owner can add its \
+             redirect address to ALLOWED_REDIRECT_URIS",
+        );
     }
     (
         StatusCode::CREATED,

@@ -1,6 +1,6 @@
 # seerrvant-mcp
 
-An MCP server for [Seerr](https://github.com/seerr-team/seerr). Each person signs in with Plex or their Seerr password and acts as themselves in Claude: Seerr applies that person's own permissions, quotas and requester tags to every request.
+An MCP server for [Seerr](https://github.com/seerr-team/seerr). Each person signs in with Plex or their Seerr password and acts as themselves in Claude or another AI app: Seerr applies that person's own permissions, quotas and requester tags to every request.
 
 No Seerr API key, no database, no volume, no secrets to manage. One small Docker container.
 
@@ -22,7 +22,7 @@ Some other projects do tell people apart, but usually by keeping the admin key a
 
 **Being considered next:** showing how many requests you have left, and sign-in with Jellyfin and Emby accounts. See the [roadmap](docs/roadmap.md).
 
-**When another project may suit you better:** you're the only user, you want to manage Radarr, Sonarr or Seerr's settings too, or you need trending lists or issue reports, which this server doesn't have yet. It also only works with Claude for now.
+**When another project may suit you better:** you're the only user, you want to manage Radarr, Sonarr or Seerr's settings too, or you need trending lists or issue reports, which this server doesn't have yet.
 
 ## Tools
 
@@ -64,6 +64,7 @@ Put it behind an HTTPS reverse proxy that forwards to port 8080. Seerr only need
 |---|---|---|---|
 | `SEERR_URL` | yes | | `http://seerr:5055` |
 | `PUBLIC_URL` | yes | | `https://seerrvant-mcp.example.com` |
+| `ALLOWED_REDIRECT_URIS` | no | | `https://chat.example.com/oauth/callback` |
 | `PORT` | no | `8080` | `8080` |
 | `RUST_LOG` | no | `info` | `debug` |
 
@@ -88,6 +89,15 @@ https://<your address>/mcp
 ```
 
 Claude will discover the sign-in flow and open a browser window.
+
+### Other AI apps
+
+Use the same address in any app that supports remote MCP servers with sign-in (OAuth). **Only Claude has been tested so far.**
+
+- **Allowed without setup:** ChatGPT, Cursor, VS Code, and apps that finish sign-in on your own computer (`localhost`), as many desktop and command-line apps do.
+- **Anything else,** such as a chat app you host yourself: add its redirect address to `ALLOWED_REDIRECT_URIS`. The app's docs or settings should show it. Separate several with commas. They must match exactly, with no wildcards.
+
+Only add addresses you trust, because an app that receives a sign-in can use Seerr as that person.
 
 ## How sign-in works
 

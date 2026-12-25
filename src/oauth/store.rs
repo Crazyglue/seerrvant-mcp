@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::random_id;
+use super::{random_id, redirect::Client};
 use crate::{
     plex::Pin,
     seerr::{Methods, Session},
@@ -19,6 +19,7 @@ const MAX_ENTRIES: usize = 10_000;
 #[derive(Clone)]
 pub struct ClientRequest {
     pub redirect_uri: String,
+    pub app: Client,
     pub code_challenge: String,
     pub state: Option<String>,
 }
