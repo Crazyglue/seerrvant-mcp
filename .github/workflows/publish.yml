@@ -1,6 +1,7 @@
 # Runs after every merge to main. When the version in Cargo.toml has no tag
-# yet, it also publishes the image and creates the GitHub release.
-name: Release
+# yet, it publishes that version and creates the GitHub release. Otherwise it
+# publishes a nightly image.
+name: Publish
 
 on:
   push:
@@ -11,7 +12,7 @@ permissions:
 
 # One at a time, so two merges can't publish over each other.
 concurrency:
-  group: release
+  group: publish
   cancel-in-progress: false
 
 env:
@@ -40,7 +41,7 @@ jobs:
           status=0
           git ls-remote --exit-code --tags origin "refs/tags/v$version" || status=$?
           case $status in
-            0) release=false ;;
+            0) release=false version=nightly-${GITHUB_SHA::7} ;;
             2) release=true ;;
             *) exit "$status" ;;
           esac
@@ -51,7 +52,6 @@ jobs:
   image:
     name: Publish image (${{ matrix.arch }})
     needs: version
-    if: needs.version.outputs.release == 'true'
     strategy:
       matrix:
         include:
@@ -84,8 +84,8 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:$TAG"
 
-  release:
-    name: Release
+  publish:
+    name: Publish
     needs: [version, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -94,21 +94,27 @@ jobs:
       packages: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      RELEASE: ${{ needs.version.outputs.release }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: .github/scripts/release-notes.sh > notes.md
       - name: Join both platforms under the public tags
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx imagetools create \
-            -t "$IMAGE:$VERSION" -t "$IMAGE:${VERSION%.*}" -t "$IMAGE:latest" \
+          # A release moves `nightly` too, so it's never older than `latest`.
+          tags=("$VERSION" nightly)
+          if [ "$RELEASE" = true ]; then
+            tags+=("${VERSION%.*}" latest)
+          fi
+          docker buildx imagetools create "${tags[@]/#/--tag=$IMAGE:}" \
             "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
       # Last, because the tag marks this version as released. If anything
       # before it fails, running the workflow again starts over.
       - name: Tag and create the release
+        if: env.RELEASE == 'true'
         run: |
+          .github/scripts/release-notes.sh > notes.md
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md

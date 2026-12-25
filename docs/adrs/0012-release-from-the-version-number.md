@@ -12,7 +12,14 @@ The version in `Cargo.toml` is the only one anyone sets. After every merge to `m
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a breaking change raises the middle number.
 
-Images are tagged with the full version (`0.1.0`), the first two numbers (`0.1`) and `latest`.
+If the version already has a tag, the merge publishes a nightly image instead, with no Git tag or GitHub release.
+
+| Merge | Image tags |
+|---|---|
+| New version | `0.1.0`, `0.1`, `latest`, `nightly` |
+| Anything else | `nightly-<commit>`, `nightly` |
+
+`nightly` always points to the newest merge, so it is never older than `latest`.
 
 ## Alternatives
 
@@ -25,3 +32,4 @@ Images are tagged with the full version (`0.1.0`), the first two numbers (`0.1`)
 - Merging a new version publishes it straight away.
 - The tag is created last, so a failed release can be run again.
 - Each platform also has its own tag, such as `0.1.0-arm64`. They exist only to build the shared ones.
+- Nightly images pile up, because nothing deletes old ones.

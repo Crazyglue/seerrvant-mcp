@@ -37,11 +37,11 @@ cargo test
 
 ## Releasing
 
-Change `main` only through pull requests. Merging one that changes the version in `Cargo.toml` publishes a release. See [ADR 12](docs/adrs/0012-release-from-the-version-number.md).
+Change `main` only through pull requests. Merging one that changes the version in `Cargo.toml` publishes a release. Any other merge publishes a `nightly` image. See [ADR 12](docs/adrs/0012-release-from-the-version-number.md).
 
 1. Set the new `version` in `Cargo.toml`, then run `cargo check` to update `Cargo.lock`.
 2. Add a `## <version>` section to the top of `CHANGELOG.md`. Write it for people who run the server, because it becomes the release notes.
-3. Open a pull request and merge it once the checks pass. The Release workflow does the rest.
+3. Open a pull request and merge it once the checks pass. The Publish workflow does the rest.
 
 Until 1.0, raise the middle number for new features and breaking changes, and the last number for fixes. These count as breaking:
 

@@ -1,4 +1,4 @@
-# Runs on every pull request, and from release.yml after every merge to main.
+# Runs on every pull request, and from publish.yml after every merge to main.
 name: CI
 
 on:
