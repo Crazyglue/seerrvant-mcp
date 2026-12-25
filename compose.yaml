@@ -1,0 +1,22 @@
+services:
+  seerrvant-mcp:
+    build: .
+    image: seerrvant-mcp
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # Required: Seerr's address, reachable from this container only.
+      SEERR_URL: http://seerr:5055
+      # Required: the public HTTPS address Claude connects to, no path.
+      PUBLIC_URL: https://seerrvant-mcp.example.com
+      # Optional: port inside the container, default 8080. If you change it,
+      # change the second number under `ports` too.
+      # PORT: "8080"
+      # Optional: log level, default info.
+      # RUST_LOG: info
