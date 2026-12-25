@@ -17,11 +17,13 @@ These work without setup:
 | Cursor on the web | `https://www.cursor.com/agents/mcp/oauth/callback` | [Cursor's MCP docs](https://cursor.com/docs/mcp) |
 | VS Code | `https://vscode.dev/redirect` | [VS Code's client metadata](https://vscode.dev/oauth/client-metadata.json) |
 | VS Code Insiders | `https://insiders.vscode.dev/redirect` | [VS Code Insiders' client metadata](https://insiders.vscode.dev/oauth/client-metadata.json) |
-| Apps on the user's computer | `http://localhost` or `http://127.0.0.1`, any port and path | |
+| Apps on the user's computer | `http://localhost` or `http://127.0.0.1`, any port, plain path | |
+
+A plain path has only letters, digits, `/`, `-`, `_` and `.`. An address with anything else, such as a query (`?x=1`), is refused.
 
 A new built-in address must be published by the app's own maker.
 
-The owner can add exact addresses in `ALLOWED_REDIRECT_URIS`: `https`, or an app's own scheme such as `cursor://`. The server doesn't start if one is invalid.
+The owner can add exact addresses in `ALLOWED_REDIRECT_URIS`: `https`, or another scheme, meant for apps with their own, such as `cursor://`. Plain `http` and schemes that browsers handle themselves, such as `javascript` and `file`, are refused. Other schemes aren't checked, so the owner has to know which app opens them. The server doesn't start if an address is invalid.
 
 Registration keeps the allowed addresses and drops the others, because some apps register several at once.
 
@@ -31,7 +33,7 @@ The sign-in page names a built-in app. For any other, it warns people to continu
 
 - **Accept any address and rely on the sign-in page.** One careless click would give an attacker someone's Seerr session.
 - **Wildcards.** They are easy to get wrong, and one mistake allows an attacker's address.
-- **Any path on localhost only in the setting.** Most desktop apps would then need setup, for little gain: any app on the computer could already use `/callback`.
+- **Other localhost paths only in the setting.** Most desktop apps would then need setup, for little gain: any app on the computer could already use `/callback`.
 
 ## Consequences
 
