@@ -3,22 +3,20 @@
 # Alpine builds a static binary, so the final image needs no system libraries.
 FROM rust:1.100-alpine AS builder
 
-ARG TARGETARCH
 WORKDIR /build
 
 RUN apk add --no-cache musl-dev
 
+# Compile the dependencies on their own first, against an empty program, so
+# this slow layer is reused until Cargo.toml or Cargo.lock changes.
 COPY Cargo.toml Cargo.lock ./
-COPY src ./src
+RUN mkdir src && touch src/lib.rs && echo 'fn main() {}' > src/main.rs \
+    && cargo build --release --locked
 
-# Build into a cached target directory and copy the binary out within the
-# same RUN, since cache mounts don't survive the build stage. Each platform
-# gets its own, so building for several at once doesn't mix their files.
-ENV CARGO_TARGET_DIR=/target
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,id=seerrvant-mcp-target-$TARGETARCH,target=/target,sharing=locked \
-    cargo build --release --locked \
-    && cp /target/release/seerrvant-mcp /seerrvant-mcp
+# Cargo compares file times, and the real files can be older than the empty
+# ones it just built.
+COPY src ./src
+RUN touch src/lib.rs src/main.rs && cargo build --release --locked
 
 FROM gcr.io/distroless/static-debian13:nonroot
 
@@ -28,7 +26,7 @@ LABEL org.opencontainers.image.title="seerrvant-mcp" \
       org.opencontainers.image.source="https://github.com/Crazyglue/seerrvant-mcp" \
       org.opencontainers.image.licenses="MIT"
 
-COPY --from=builder /seerrvant-mcp /usr/local/bin/seerrvant-mcp
+COPY --from=builder /build/target/release/seerrvant-mcp /usr/local/bin/seerrvant-mcp
 
 # Never run as root, even if the base image's default changes. Numeric, so
 # Kubernetes can check it with runAsNonRoot.

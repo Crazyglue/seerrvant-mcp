@@ -32,4 +32,5 @@ If the version already has a tag, the merge publishes a nightly image instead, w
 - Merging a new version publishes it straight away.
 - The tag is created last, so a failed release can be run again.
 - Each platform also has its own tag, such as `0.1.0-arm64`. They exist only to build the shared ones.
+- The `cache-amd64` and `cache-arm64` tags hold build layers, not images to run. Only merges to `main` write them, so a pull request can't change what gets published.
 - Nightly images pile up, because nothing deletes old ones.

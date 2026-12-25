@@ -34,6 +34,8 @@ docker compose up -d
 
 The image works on x86 and ARM. To build it yourself instead, run `docker build -t ghcr.io/crazyglue/seerrvant-mcp .` in this repo first.
 
+If Seerr runs in the same Compose file, add this service next to it and use Seerr's service name and container port, such as `http://seerr:5055`. You don't need a `healthcheck`, because the image has its own.
+
 Put it behind an HTTPS reverse proxy that forwards to port 8080. Seerr only needs to be reachable from this container, not from the internet.
 
 ### Environment variables
