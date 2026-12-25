@@ -26,11 +26,13 @@ See the [roadmap](docs/roadmap.md) for what may come next.
 
 ## Run it
 
-Edit `compose.yaml`: set `SEERR_URL` to your Seerr's address and `PUBLIC_URL` to your public HTTPS address, then:
+Copy [`compose.yaml`](compose.yaml) to your server and edit it: set `SEERR_URL` to your Seerr's address and `PUBLIC_URL` to your public HTTPS address, then:
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
+
+The image works on x86 and ARM. To build it yourself instead, run `docker build -t ghcr.io/crazyglue/seerrvant-mcp .` in this repo first.
 
 Put it behind an HTTPS reverse proxy that forwards to port 8080. Seerr only needs to be reachable from this container, not from the internet.
 
@@ -47,7 +49,13 @@ The MCP library only logs warnings. To see more from it, use `RUST_LOG=info,rmcp
 
 ### Update
 
-Pull the new version of this repo and run `docker compose up -d --build` again. Everyone stays signed in.
+```sh
+docker compose pull && docker compose up -d
+```
+
+Everyone stays signed in. The [changelog](CHANGELOG.md) lists what changed in each version. To choose when to move to a new version, replace `latest` in `compose.yaml` with a version such as `0.1`.
+
+The `nightly` tag has changes that aren't released yet. It passes the same tests, but may have breaking changes that aren't in the changelog. For one exact build, use its own tag, such as `nightly-1a2b3c4`.
 
 ## Add it to Claude
 

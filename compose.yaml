@@ -1,7 +1,6 @@
 services:
   seerrvant-mcp:
-    build: .
-    image: seerrvant-mcp
+    image: ghcr.io/crazyglue/seerrvant-mcp:latest
     restart: unless-stopped
     ports:
       - "8080:8080"

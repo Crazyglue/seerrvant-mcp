@@ -1,0 +1,120 @@
+# Runs after every merge to main. When the version in Cargo.toml has no tag
+# yet, it publishes that version and creates the GitHub release. Otherwise it
+# publishes a nightly image.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One at a time, so two merges can't publish over each other.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/crazyglue/seerrvant-mcp
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    name: Version
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: version
+        run: |
+          version=$(.github/scripts/version.sh)
+          # ls-remote exits with 2 when the tag doesn't exist. Any other
+          # failure must stop the run instead of looking like a new version.
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v$version" || status=$?
+          case $status in
+            0) release=false version=nightly-${GITHUB_SHA::7} ;;
+            2) release=true ;;
+            *) exit "$status" ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "Version $version, release: $release" >> "$GITHUB_STEP_SUMMARY"
+
+  image:
+    name: Publish image (${{ matrix.arch }})
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ needs.version.outputs.version }}-${{ matrix.arch }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          docker build -t "$IMAGE:$TAG" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - run: .github/scripts/smoke-test.sh "$IMAGE:$TAG"
+      - name: Push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$TAG"
+
+  publish:
+    name: Publish
+    needs: [version, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      RELEASE: ${{ needs.version.outputs.release }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Join both platforms under the public tags
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # A release moves `nightly` too, so it's never older than `latest`.
+          tags=("$VERSION" nightly)
+          if [ "$RELEASE" = true ]; then
+            tags+=("${VERSION%.*}" latest)
+          fi
+          docker buildx imagetools create "${tags[@]/#/--tag=$IMAGE:}" \
+            "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+      # Last, because the tag marks this version as released. If anything
+      # before it fails, running the workflow again starts over.
+      - name: Tag and create the release
+        if: env.RELEASE == 'true'
+        run: |
+          .github/scripts/release-notes.sh > notes.md
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md

@@ -1,0 +1,4 @@
+# Keep this the same as the Rust version in the Dockerfile.
+[toolchain]
+channel = "1.100"
+components = ["clippy", "rustfmt"]
