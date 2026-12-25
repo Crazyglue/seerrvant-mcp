@@ -2,6 +2,8 @@ use std::time::Duration;
 
 use url::Url;
 
+use crate::oauth::redirect;
+
 #[derive(Clone, Debug)]
 pub struct Config {
     /// No trailing slash.
@@ -9,6 +11,8 @@ pub struct Config {
     /// Origin only, no trailing slash.
     pub public_url: String,
     pub port: u16,
+    /// Where sign-in codes may be sent, besides the built-in addresses.
+    pub allowed_redirect_uris: Vec<String>,
 
     // Fixed in production; tests override these.
     pub plex_url: String,
@@ -40,7 +44,11 @@ impl Config {
                 .filter(|value| !value.is_empty())
                 .ok_or(ConfigError::Missing(name))
         };
-        Self::new(&var("SEERR_URL")?, &var("PUBLIC_URL")?, port_from_env()?)
+        let mut config = Self::new(&var("SEERR_URL")?, &var("PUBLIC_URL")?, port_from_env()?)?;
+        if let Ok(uris) = var("ALLOWED_REDIRECT_URIS") {
+            config.allowed_redirect_uris = parse_redirect_uris(&uris)?;
+        }
+        Ok(config)
     }
 
     pub fn new(seerr_url: &str, public_url: &str, port: u16) -> Result<Self, ConfigError> {
@@ -48,6 +56,7 @@ impl Config {
             seerr_url: parse_seerr_url(seerr_url)?,
             public_url: parse_public_url(public_url)?,
             port,
+            allowed_redirect_uris: Vec::new(),
             plex_url: "https://plex.tv".into(),
             sign_in_ttl: Duration::from_secs(10 * 60),
             code_ttl: Duration::from_secs(60),
@@ -78,6 +87,23 @@ pub fn port_from_env() -> Result<u16, ConfigError> {
             .map_err(|_| ConfigError::Invalid("PORT", "must be a port number")),
         _ => Ok(8080),
     }
+}
+
+/// Exact addresses, separated by commas or spaces.
+fn parse_redirect_uris(value: &str) -> Result<Vec<String>, ConfigError> {
+    value
+        .split([',', ' ', '\n'])
+        .filter(|uri| !uri.is_empty())
+        .map(|uri| {
+            redirect::is_listable(uri)
+                .then(|| uri.to_owned())
+                .ok_or(ConfigError::Invalid(
+                    "ALLOWED_REDIRECT_URIS",
+                    "must be full addresses separated by commas, such as \
+                     https://chat.example.com/oauth/callback, with no wildcards",
+                ))
+        })
+        .collect()
 }
 
 fn parse(name: &'static str, value: &str) -> Result<Url, ConfigError> {
@@ -134,6 +160,13 @@ mod tests {
         assert_eq!(config.public_url, "https://mcp.example.com");
         assert_eq!(config.resource(), "https://mcp.example.com/mcp");
         assert_eq!(config.public_host(), "mcp.example.com");
+    }
+
+    #[test]
+    fn reads_redirect_addresses() {
+        let uris = parse_redirect_uris("https://a.example/cb, app://host/cb,").unwrap();
+        assert_eq!(uris, ["https://a.example/cb", "app://host/cb"]);
+        assert!(parse_redirect_uris("https://a.example/cb,https://*.example/cb").is_err());
     }
 
     #[test]

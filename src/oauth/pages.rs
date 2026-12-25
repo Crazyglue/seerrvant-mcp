@@ -3,7 +3,11 @@
 use axum::response::{Html, IntoResponse, Response};
 use http::{HeaderValue, StatusCode, header};
 
-use super::{random_id, redirect, store::SignIn};
+use super::{
+    random_id,
+    redirect::{self, Client},
+    store::SignIn,
+};
 
 const STYLE: &str = "\
 :root{color-scheme:light dark}\
@@ -47,14 +51,18 @@ fn consent_page(
 ) -> Response {
     let uri = &sign_in.client.redirect_uri;
     let origin = redirect::origin(uri);
-    let (client, warning) = if redirect::is_loopback(uri) {
-        (
+    let (client, warning) = match sign_in.client.app {
+        Client::Known(name) => (name, ""),
+        Client::Loopback => (
             "An app on this computer",
             "<p class=\"warning\">Only continue if you just started this yourself, \
              for example from Claude Code. Any app on this computer could be asking.</p>",
-        )
-    } else {
-        ("Claude", "")
+        ),
+        Client::Listed => (
+            "An app this server's owner allows",
+            "<p class=\"warning\">Only continue if you just started this yourself and \
+             recognize the address above.</p>",
+        ),
     };
     let error = error
         .map(|message| format!("<p class=\"error\" role=\"alert\">{}</p>", escape(message)))
@@ -125,7 +133,7 @@ fn consent_page(
     // Browsers apply form-action to redirects too, so it must list where the
     // forms lead: this server, the client's address, and Plex only when it is
     // offered.
-    let mut form_action = format!("'self' {origin}");
+    let mut form_action = format!("'self' {}", redirect::policy_source(uri));
     if sign_in.methods.plex {
         form_action.push_str(" https://app.plex.tv");
     }

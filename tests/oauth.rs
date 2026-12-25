@@ -194,7 +194,7 @@ async fn mcp_without_token_returns_401_with_challenge() {
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
-async fn registration_allows_claude_and_refuses_everything_else() {
+async fn registration_allows_known_apps_and_refuses_everything_else() {
     let env = Env::new().await;
     let router = &env.router;
 
@@ -222,10 +222,77 @@ async fn registration_allows_claude_and_refuses_everything_else() {
     assert_eq!(res.status, StatusCode::BAD_REQUEST);
     assert_eq!(res.json()["error"], json!("invalid_redirect_uri"));
 
-    // Mixed: one good, one bad.
+    // Mixed: only the good ones come back.
     let res = register(router, &[CLAUDE_REDIRECT, "https://evil.com/callback"]).await;
-    assert_eq!(res.status, StatusCode::BAD_REQUEST);
-    assert_eq!(res.json()["error"], json!("invalid_redirect_uri"));
+    assert_eq!(res.status, StatusCode::CREATED);
+    assert_eq!(res.json()["redirect_uris"], json!([CLAUDE_REDIRECT]));
+
+    // What VS Code sends.
+    let vs_code = [
+        "https://insiders.vscode.dev/redirect",
+        "https://vscode.dev/redirect",
+        "http://127.0.0.1/",
+        "http://127.0.0.1:33418/",
+    ];
+    let res = register(router, &vs_code).await;
+    assert_eq!(res.status, StatusCode::CREATED);
+    assert_eq!(res.json()["redirect_uris"], json!(vs_code));
+}
+
+#[tokio::test]
+async fn consent_page_names_the_app_that_is_asking() {
+    let env = Env::new().await;
+    let listed = "https://chat.example.com/oauth/callback";
+    let own_scheme = "cursor://anysphere.cursor-mcp/oauth/callback";
+    let router = build_router(&env.seerr.url, &env.plex.url, |config| {
+        config.allowed_redirect_uris = vec![listed.to_owned(), own_scheme.to_owned()];
+    });
+    let (_, challenge) = pkce();
+    for (uri, name, warns, source) in [
+        (CLAUDE_REDIRECT, "Claude", false, "https://claude.ai"),
+        (
+            "https://chatgpt.com/connector_platform_oauth_redirect",
+            "ChatGPT",
+            false,
+            "https://chatgpt.com",
+        ),
+        (
+            "http://127.0.0.1:33418/",
+            "An app on this computer",
+            true,
+            "http://127.0.0.1:33418",
+        ),
+        (
+            listed,
+            "An app this server's owner allows",
+            true,
+            "https://chat.example.com",
+        ),
+        (
+            own_scheme,
+            "An app this server's owner allows",
+            true,
+            "cursor:",
+        ),
+    ] {
+        let page = start_authorize(&router, uri, &challenge, Some(DEFAULT_STATE), None).await;
+        assert_eq!(page.status, StatusCode::OK, "{uri}");
+        let html = &page.body;
+        assert!(html.contains(&format!("<strong>{name}</strong>")), "{html}");
+        assert_eq!(html.contains("class=\"warning\""), warns, "{uri}");
+        let policy = page.header(header::CONTENT_SECURITY_POLICY).unwrap();
+        assert!(
+            policy.contains(&format!("form-action 'self' {source} ")),
+            "{policy}"
+        );
+    }
+
+    // Without the setting, neither address works.
+    for uri in [listed, own_scheme] {
+        let page = start_authorize(&env.router, uri, &challenge, Some(DEFAULT_STATE), None).await;
+        assert_eq!(page.status, StatusCode::BAD_REQUEST, "{uri}");
+        assert!(page.header(header::LOCATION).is_none(), "{uri}");
+    }
 }
 
 // ---------------------------------------------------------------------------

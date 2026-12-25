@@ -1,6 +1,6 @@
 # Architecture
 
-`seerrvant-mcp` is an MCP server that lets people use Seerr from Claude as themselves. They sign in with Plex or a local Seerr account, and Seerr applies their own permissions, quotas and requester tags.
+`seerrvant-mcp` is an MCP server that lets people use Seerr from Claude and other AI apps as themselves. This page says "Claude" for whichever app is connected. They sign in with Plex or a local Seerr account, and Seerr applies their own permissions, quotas and requester tags.
 
 This page describes how the server works. For more detail, see:
 
@@ -93,7 +93,7 @@ sequenceDiagram
 With a local account, everything between Continue and the code is one step: the browser sends the email address and password, and the server passes them to Seerr's `POST /auth/local`. A wrong password shows the page again. See [ADR 11](adrs/0011-local-seerr-sign-in.md).
 
 - **Registration stores nothing.** Every client gets the same public ID and no secret. See [ADR 5](adrs/0005-fixed-public-client.md).
-- **Only Claude can receive a code.** Redirect addresses must be Claude's own callback, or `/callback` on `localhost` or `127.0.0.1` for Claude Code. They're checked at registration and again at sign-in.
+- **Only allowed apps can receive a code.** The redirect address must be a built-in one, on `localhost` or `127.0.0.1`, or listed in `ALLOWED_REDIRECT_URIS`. It's checked at registration and again at sign-in. See [ADR 13](adrs/0013-allow-well-known-apps.md).
 - **A sign-in belongs to one browser.** A cookie ties the two together. If the user returns in a different browser, the sign-in is cancelled.
 - **The Plex token is used once**, to start the Seerr session, and then dropped. So is a Seerr password.
 - **Wrong passwords are limited** to 5 per email address and 50 in total in any 15 minutes. Tries are counted before Seerr is called.

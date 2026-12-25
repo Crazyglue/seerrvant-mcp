@@ -4,7 +4,7 @@ mod attempts;
 mod authorize;
 mod metadata;
 mod pages;
-mod redirect;
+pub(crate) mod redirect;
 mod store;
 mod token;
 

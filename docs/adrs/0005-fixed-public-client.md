@@ -1,6 +1,6 @@
 # 5. Give every client the same ID and allowlist redirects
 
-**Status:** Accepted, 2026-12-24
+**Status:** Accepted, 2026-12-24. [ADR 13](0013-allow-well-known-apps.md) replaces the list of redirect addresses.
 
 ## Context
 
