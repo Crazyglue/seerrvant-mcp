@@ -25,6 +25,8 @@ jobs:
 
   image:
     name: Image (${{ matrix.arch }})
+    # After a merge, publish.yml builds and tests the image itself.
+    if: github.event_name == 'pull_request'
     strategy:
       matrix:
         include:
@@ -38,5 +40,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build -t seerrvant-mcp:test .
+      - run: docker buildx create --use
+      # Reads the layers saved by the last merge, but never saves any, so a
+      # pull request can't change what gets published.
+      - name: Build
+        env:
+          CACHE: ghcr.io/crazyglue/seerrvant-mcp:cache-${{ matrix.arch }}
+        run: |
+          docker buildx build --load -t seerrvant-mcp:test \
+            --cache-from "type=registry,ref=$CACHE" .
       - run: .github/scripts/smoke-test.sh seerrvant-mcp:test

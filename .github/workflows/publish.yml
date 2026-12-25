@@ -65,24 +65,28 @@ jobs:
       contents: read
       packages: write
     env:
+      # Holds the build's layers, so later builds can skip the dependencies.
+      CACHE: ghcr.io/crazyglue/seerrvant-mcp:cache-${{ matrix.arch }}
       TAG: ${{ needs.version.outputs.version }}-${{ matrix.arch }}
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: docker buildx create --use
+      - name: Sign in to the registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Build
         run: |
-          docker build -t "$IMAGE:$TAG" \
+          docker buildx build --load -t "$IMAGE:$TAG" \
+            --cache-from "type=registry,ref=$CACHE" \
+            --cache-to "type=registry,ref=$CACHE,mode=max" \
             --label "org.opencontainers.image.version=$VERSION" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" .
       - run: .github/scripts/smoke-test.sh "$IMAGE:$TAG"
-      - name: Push
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:$TAG"
+      - run: docker push "$IMAGE:$TAG"
 
   publish:
     name: Publish
