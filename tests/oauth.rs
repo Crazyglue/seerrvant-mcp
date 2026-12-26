@@ -242,7 +242,7 @@ async fn registration_allows_known_apps_and_refuses_everything_else() {
     let gemini = ["r", "a"].map(|path| {
         ["-sandbox", "-test", ""].map(|host| {
             format!(
-                "https://oauth-redirect{host}.googleusercontent.com/{path}/user_bound_custom-mcp-0a1b2c"
+                "https://oauth-redirect{host}.googleusercontent.com/{path}/user_bound_custom-mcp-0a1b2c-mcp_example_com"
             )
         })
     });
