@@ -76,7 +76,7 @@ The MCP library only logs warnings. To see more from it, use `RUST_LOG=info,rmcp
 docker compose pull && docker compose up -d
 ```
 
-Everyone stays signed in. The [changelog](CHANGELOG.md) lists what changed in each version. To choose when to move to a new version, replace `latest` in `compose.yaml` with a version such as `0.1`.
+Everyone stays signed in. The [changelog](CHANGELOG.md) lists what changed in each version. To choose when to move to a new version, replace `latest` in `compose.yaml` with a version such as `0.2`.
 
 The `nightly` tag has changes that aren't released yet. It passes the same tests, but may have breaking changes that aren't in the changelog. For one exact build, use its own tag, such as `nightly-1a2b3c4`.
 

@@ -2,7 +2,7 @@
 
 What changed in each version. See [Releasing](AGENTS.md#releasing) for how versions are numbered.
 
-## Unreleased
+## 0.2.0
 
 - Other AI apps can sign in, not only Claude. ChatGPT, the Gemini app, Cursor, VS Code and apps on your own computer are allowed without setup. Only Claude has been tested so far.
 - New optional setting `ALLOWED_REDIRECT_URIS`, to allow any other app.
