@@ -94,7 +94,7 @@ Claude will discover the sign-in flow and open a browser window.
 
 Use the same address in any app that supports remote MCP servers with sign-in (OAuth). **Only Claude has been tested so far.**
 
-- **Allowed without setup:** ChatGPT, Cursor, VS Code, and apps that finish sign-in on your own computer (`localhost`), as many desktop and command-line apps do.
+- **Allowed without setup:** ChatGPT, the Gemini app, Cursor, VS Code, and apps that finish sign-in on your own computer (`localhost`), as many desktop and command-line apps do.
 - **Anything else,** such as a chat app you host yourself: add its redirect address to `ALLOWED_REDIRECT_URIS`. The app's docs or settings should show it. Separate several with commas. They must match exactly, with no wildcards.
 
 Only add addresses you trust, because an app that receives a sign-in can use Seerr as that person.

@@ -16,7 +16,8 @@ Why `seerrvant-mcp` is built the way it is. [architecture.md](../architecture.md
 | [0010](0010-never-guess.md) | Say what is unknown instead of guessing | Accepted |
 | [0011](0011-local-seerr-sign-in.md) | Accept Seerr passwords on our own page, with a limit on tries | Accepted |
 | [0012](0012-release-from-the-version-number.md) | Release when the version in `Cargo.toml` changes | Accepted |
-| [0013](0013-allow-well-known-apps.md) | Allow well-known apps, and let the owner add more | Accepted |
+| [0013](0013-allow-well-known-apps.md) | Allow well-known apps, and let the owner add more | Accepted, extended by 0014 |
+| [0014](0014-allow-the-gemini-app.md) | Allow the Gemini app by pattern | Accepted |
 
 ## Adding one
 

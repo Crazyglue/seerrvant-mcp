@@ -16,6 +16,14 @@ const KNOWN: [(&str, &str); 5] = [
     ("https://insiders.vscode.dev/redirect", "VS Code Insiders"),
 ];
 
+/// The Gemini app adds an ID of its own for each connected app. Other services
+/// that link with Google share this host, so the prefix has to stay this long.
+/// See ADR 14.
+const GEMINI: [&str; 2] = [
+    "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-",
+    "https://oauth-redirect.googleusercontent.com/a/user_bound_custom-mcp-",
+];
+
 /// Who a code would go to, as far as the address can tell.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Client {
@@ -30,6 +38,8 @@ pub enum Client {
 pub fn client(uri: &str, listed: &[String]) -> Option<Client> {
     if let Some((_, name)) = KNOWN.iter().find(|(known, _)| *known == uri) {
         Some(Client::Known(name))
+    } else if is_gemini(uri) {
+        Some(Client::Known("Gemini"))
     } else if is_loopback(uri) {
         Some(Client::Loopback)
     } else if listed.iter().any(|listed| listed == uri) {
@@ -37,6 +47,13 @@ pub fn client(uri: &str, listed: &[String]) -> Option<Client> {
     } else {
         None
     }
+}
+
+fn is_gemini(uri: &str) -> bool {
+    GEMINI
+        .iter()
+        .filter_map(|prefix| uri.strip_prefix(prefix))
+        .any(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric()))
 }
 
 /// `http://localhost` or `http://127.0.0.1`, with any port and a plain path.
@@ -113,6 +130,43 @@ mod tests {
         for (uri, name) in KNOWN {
             assert_eq!(client(uri, &[]), Some(Client::Known(name)), "{uri}");
             assert!(is_listable(uri), "{uri}");
+        }
+    }
+
+    #[test]
+    fn allows_gemini_with_any_id() {
+        for prefix in GEMINI {
+            let uri = format!("{prefix}0123456789abcdef01234567");
+            assert_eq!(client(&uri, &[]), Some(Client::Known("Gemini")), "{uri}");
+            for id in [
+                "",
+                "a/b",
+                "a/../b",
+                "..",
+                "a?x=1",
+                "a#x",
+                "a%2fb",
+                "a b",
+                "a\r\nX: y",
+                "a-b",
+                "é",
+                "*",
+            ] {
+                let uri = format!("{prefix}{id}");
+                assert_eq!(client(&uri, &[]), None, "{uri}");
+            }
+        }
+        for uri in [
+            "https://oauth-redirect.googleusercontent.com/r/some-project",
+            "https://oauth-redirect.googleusercontent.com/r/xuser_bound_custom-mcp-abc",
+            "https://oauth-redirect.googleusercontent.com/x/user_bound_custom-mcp-abc",
+            "https://oauth-redirect-sandbox.googleusercontent.com/r/user_bound_custom-mcp-abc",
+            "https://oauth-redirect.googleusercontent.com.evil.com/r/user_bound_custom-mcp-abc",
+            "https://oauth-redirect.googleusercontent.com@evil.com/r/user_bound_custom-mcp-abc",
+            "https://evil.com/r/user_bound_custom-mcp-abc",
+            "http://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-abc",
+        ] {
+            assert_eq!(client(uri, &[]), None, "{uri}");
         }
     }
 

@@ -237,6 +237,22 @@ async fn registration_allows_known_apps_and_refuses_everything_else() {
     let res = register(router, &vs_code).await;
     assert_eq!(res.status, StatusCode::CREATED);
     assert_eq!(res.json()["redirect_uris"], json!(vs_code));
+
+    // What the Gemini app is reported to send. Google's test hosts are dropped.
+    let gemini = ["r", "a"].map(|path| {
+        ["-sandbox", "-test", ""].map(|host| {
+            format!(
+                "https://oauth-redirect{host}.googleusercontent.com/{path}/user_bound_custom-mcp-0a1b2c"
+            )
+        })
+    });
+    let sent: Vec<&str> = gemini.iter().flatten().map(String::as_str).collect();
+    let res = register(router, &sent).await;
+    assert_eq!(res.status, StatusCode::CREATED);
+    assert_eq!(
+        res.json()["redirect_uris"],
+        json!([gemini[0][2], gemini[1][2]])
+    );
 }
 
 #[tokio::test]
@@ -255,6 +271,12 @@ async fn consent_page_names_the_app_that_is_asking() {
             "ChatGPT",
             false,
             "https://chatgpt.com",
+        ),
+        (
+            "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-0a1b2c",
+            "Gemini",
+            false,
+            "https://oauth-redirect.googleusercontent.com",
         ),
         (
             "http://127.0.0.1:33418/",

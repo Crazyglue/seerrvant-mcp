@@ -1,6 +1,6 @@
 # 13. Allow well-known apps, and let the owner add more
 
-**Status:** Accepted, 2026-12-25. Replaces the redirect addresses in [ADR 5](0005-fixed-public-client.md).
+**Status:** Accepted, 2026-12-25. Replaces the redirect addresses in [ADR 5](0005-fixed-public-client.md). Extended by [ADR 14](0014-allow-the-gemini-app.md), for the Gemini app.
 
 ## Context
 
