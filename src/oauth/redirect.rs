@@ -53,7 +53,12 @@ fn is_gemini(uri: &str) -> bool {
     GEMINI
         .iter()
         .filter_map(|prefix| uri.strip_prefix(prefix))
-        .any(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric()))
+        .any(|id| {
+            !id.is_empty()
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
+        })
 }
 
 /// `http://localhost` or `http://127.0.0.1`, with any port and a plain path.
@@ -136,8 +141,13 @@ mod tests {
     #[test]
     fn allows_gemini_with_any_id() {
         for prefix in GEMINI {
-            let uri = format!("{prefix}0123456789abcdef01234567");
-            assert_eq!(client(&uri, &[]), Some(Client::Known("Gemini")), "{uri}");
+            for id in [
+                "0123456789abcdef01234567",
+                "0123456789abcdef01234567-seerrvant-mcp_example_com",
+            ] {
+                let uri = format!("{prefix}{id}");
+                assert_eq!(client(&uri, &[]), Some(Client::Known("Gemini")), "{uri}");
+            }
             for id in [
                 "",
                 "a/b",
@@ -148,7 +158,7 @@ mod tests {
                 "a%2fb",
                 "a b",
                 "a\r\nX: y",
-                "a-b",
+                "a.b",
                 "é",
                 "*",
             ] {

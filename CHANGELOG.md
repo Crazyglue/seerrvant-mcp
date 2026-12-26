@@ -2,6 +2,10 @@
 
 What changed in each version. See [Releasing](AGENTS.md#releasing) for how versions are numbered.
 
+## 0.2.1
+
+- Fix the Gemini app being refused at sign-in when its redirect address includes the name of your server.
+
 ## 0.2.0
 
 - Other AI apps can sign in, not only Claude. ChatGPT, the Gemini app, Cursor, VS Code and apps on your own computer are allowed without setup. Only Claude has been tested so far.

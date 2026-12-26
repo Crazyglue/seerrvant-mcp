@@ -15,7 +15,7 @@ These work without setup:
 - `https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-<id>`
 - `https://oauth-redirect.googleusercontent.com/a/user_bound_custom-mcp-<id>`
 
-The ID has only ASCII letters and digits. Everything else must match exactly. Google doesn't document the `user_bound_custom-mcp-` part. It comes from public reports by people connecting Gemini to other servers.
+The ID has only ASCII letters, digits, `-` and `_`. Some IDs end with the name of the server, such as `-mcp_example_com`. Everything else must match exactly. Google doesn't document the `user_bound_custom-mcp-` part. It comes from public reports by people connecting Gemini to other servers.
 
 This is the only pattern for a web app. `ALLOWED_REDIRECT_URIS` still takes no wildcards.
 
