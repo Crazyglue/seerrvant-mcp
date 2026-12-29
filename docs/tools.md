@@ -35,6 +35,8 @@ All Seerr paths below are relative to `/api/v1`.
 
 ### `search_media`
 
+Use this first when the user asks to add, get, download or watch a title, or asks whether something is on the Plex library.
+
 Has three modes, chosen by the input:
 
 | Mode | Input | Result |
@@ -61,6 +63,8 @@ Searching never makes a request. For more about a title, use `get_media_details`
 
 ### `request_media`
 
+Use this when the user asks to add, get, download or grab a title, after `search_media` has found it.
+
 Accepts one title (`mediaType` and `mediaId`) or a batch (`items[]`, at most 20). `mediaId` is the TMDB ID.
 
 | Parameter | Default | Notes |
@@ -82,6 +86,8 @@ Not built: choosing `serverId`, `profileId` and `rootFolder`, which need the adv
 
 ### `get_media_requests`
 
+Use this when the user asks what they have requested, what's pending or what's waiting for approval, or needs a request id before approving, declining or deleting one.
+
 | Action | Input | Seerr call | Who can use it |
 |---|---|---|---|
 | `get` | `requestId` | `GET /request/{id}` | Requester, or users who can view or manage requests |
@@ -100,6 +106,8 @@ Seerr's requests carry no titles, so each distinct title is looked up with `GET 
 
 ### `manage_media_requests`
 
+Use this when the user wants to approve or OK a request, decline or reject one, or cancel or remove one.
+
 Every action takes `requestId` or `requestIds[]` (at most 50).
 
 | Action | Seerr call | Who can use it |
@@ -112,6 +120,8 @@ Every action takes `requestId` or `requestIds[]` (at most 50).
 - A batch stops when Seerr doesn't answer, or when 30 seconds have passed. `notAttempted` lists the requests it didn't touch.
 
 ### `get_media_details`
+
+Use this when the user asks what a title is about, when it comes out, how many seasons it has, or whether it's in the Plex library yet.
 
 Accepts one title (`mediaType` and `mediaId`) or a batch (`items[]`, at most 20). A batch fetches five titles at a time and stops after 30 seconds.
 
@@ -127,11 +137,15 @@ Accepts one title (`mediaType` and `mediaId`) or a batch (`items[]`, at most 20)
 
 ### `get_services`
 
+Use this when the user asks which download servers exist, which one handles 4K, or where new movies and shows are saved.
+
 Takes an optional `serviceType` (`radarr` or `sonarr`) and returns both types if omitted. Each server includes its ID, name, 4K and default flags, and active folder and profile. Radarr servers also include their active tags; Seerr's list never sends Sonarr's, so use `get_service_details` for those.
 
 **Seerr calls:** `GET /service/radarr`, `GET /service/sonarr`.
 
 ### `get_service_details`
+
+Use this when the user asks what quality or resolution options exist, which folders media can go to, or what tags a server has.
 
 Takes `serviceType` (required) and `serverId` (default `0`). Returns quality profiles, root folders, tags and, for older Sonarr versions, language profiles. A tag label containing an email address is hidden.
 
