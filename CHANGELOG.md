@@ -2,6 +2,10 @@
 
 What changed in each version. See [Releasing](AGENTS.md#releasing) for how versions are numbered.
 
+## 0.2.2
+
+- AI apps are better at knowing when to use the server: tool descriptions now use the words people ask with, like Plex, add, download, or "did my request go through?".
+
 ## 0.2.1
 
 - Fix the Gemini app being refused at sign-in when its redirect address includes the name of your server.
