@@ -54,7 +54,7 @@ impl SeerTools {
 impl SeerTools {
     #[tool(
         title = "Search Seerr",
-        description = "Search Seerr for movies and TV shows, and report whether each title can be requested. One title with query, a batch with queries, or with dedupeMode and titles, check whether each title can be requested; the check looks at the first page of search results only. AMBIGUOUS and NOT_FOUND mean ask the user which title they meant. UNKNOWN, and any canRequest of null, mean don't assume: ask or check. Searching never requests anything.",
+        description = "Find a movie or TV show and check whether it's already in the Plex library, already requested, or can be requested. Use this first whenever the user asks to add, get, download or watch a movie, show, series, anime or season, or asks \"do we have X?\" or \"is X on Plex?\". One title with query, a batch with queries, or with dedupeMode and titles, check whether each title can be requested; the check looks at the first page of search results only. AMBIGUOUS and NOT_FOUND mean ask the user which title they meant. UNKNOWN, and any canRequest of null, mean don't assume: ask or check. Searching never requests anything.",
         annotations(title = "Search Seerr", read_only_hint = true, open_world_hint = true)
     )]
     async fn search_media(
@@ -71,7 +71,7 @@ impl SeerTools {
 
     #[tool(
         title = "Request media on Seerr",
-        description = "Request a movie or TV seasons on Seerr as the signed-in user: one title, or up to 20 items in one call. Seasons that are already requested or available are skipped. dryRun and confirmed cover the whole call: when the call would request more than 24 TV episodes, or when a season's episode count couldn't be read and the real total may be higher, nothing is posted until the user confirms. Never retries, so after an unclear answer, check with search_media before requesting again.",
+        description = "Add a movie or TV seasons to the Plex library by requesting them on Seerr as the signed-in user. Use this when the user asks to add, get, download or grab a title, after search_media has found it. One title, or up to 20 items in one call. Seasons that are already requested or available are skipped. dryRun and confirmed cover the whole call: when the call would request more than 24 TV episodes, or when a season's episode count couldn't be read and the real total may be higher, nothing is posted until the user confirms. Never retries, so after an unclear answer, check with search_media before requesting again.",
         annotations(
             title = "Request media on Seerr",
             read_only_hint = false,
@@ -93,7 +93,7 @@ impl SeerTools {
 
     #[tool(
         title = "Read Seerr requests",
-        description = "Read requests on Seerr as the signed-in user. \"get\" returns one request by its id, \"list\" returns a page of requests or, with summary, counts by status. Only ever reads; never changes anything.",
+        description = "See what has been requested and where each request stands: pending, approved, declined, failed or completed. Use this when the user asks \"did my request go through?\", \"what have I asked for?\", \"what's pending?\" or \"what's waiting for approval?\", or needs a request id before approving, declining or deleting one. \"get\" returns one request by its id, \"list\" returns a page of requests or, with summary, counts by status. Only ever reads; never changes anything.",
         annotations(
             title = "Read Seerr requests",
             read_only_hint = true,
@@ -114,7 +114,7 @@ impl SeerTools {
 
     #[tool(
         title = "Manage Seerr requests",
-        description = "Approve, decline or delete media requests on Seerr as the signed-in user. Deleting is permanent and can't be undone. Approving and declining only work while a request is pending. Confirm with the user which requests to change before using this tool. Never retries, so after an unclear answer, check with get_media_requests before trying again. A batch can stop early when Seerr is too slow or stops answering; notAttempted lists the requests left.",
+        description = "Approve, decline or delete media requests on Seerr as the signed-in user. Use this when the user wants to approve or OK a request, decline or reject one, or cancel or remove one. Deleting is permanent and can't be undone. Approving and declining only work while a request is pending. Confirm with the user which requests to change before using this tool. Never retries, so after an unclear answer, check with get_media_requests before trying again. A batch can stop early when Seerr is too slow or stops answering; notAttempted lists the requests left.",
         annotations(
             title = "Manage Seerr requests",
             read_only_hint = false,
@@ -136,7 +136,7 @@ impl SeerTools {
 
     #[tool(
         title = "Read media details on Seerr",
-        description = "Read a movie's or show's details from Seerr as the signed-in user, and never change anything. Give either mediaType with mediaId, or items for a batch of titles. level picks basic, standard or full detail, and fields returns only the named fields. status is the title's availability on Seerr, while releaseStatus says whether the title is released.",
+        description = "Look up a movie or TV show: what it's about, genres, rating, runtime, release date, director or creators, network, and how many seasons and episodes it has. Use this when the user asks what a title is about, when it comes out, how many seasons it has, or whether it's in the Plex library yet. Find the mediaId with search_media. Reads only, and never changes anything. Give either mediaType with mediaId, or items for a batch of titles. level picks basic, standard or full detail, and fields returns only the named fields. status is the title's availability on Seerr, while releaseStatus says whether the title is released.",
         annotations(
             title = "Read media details on Seerr",
             read_only_hint = true,
@@ -157,7 +157,7 @@ impl SeerTools {
 
     #[tool(
         title = "List media servers",
-        description = "List the Radarr and Sonarr servers configured on Seerr, or just one kind when serviceType is given. Each server's id, name, 4K and default flags, active folder and profile are shown. Useful for finding a server id to pass to get_service_details. Radarr servers include their active tag ids; Seerr's Sonarr list always sends empty tags, so Sonarr tags are left out here and get_service_details shows them.",
+        description = "List the Radarr and Sonarr servers configured on Seerr, or just one kind when serviceType is given. Use this when the user asks which download servers exist, which one handles 4K, or where new movies and shows are saved. Each server's id, name, 4K and default flags, active folder and profile are shown. Useful for finding a server id to pass to get_service_details. Radarr servers include their active tag ids; Seerr's Sonarr list always sends empty tags, so Sonarr tags are left out here and get_service_details shows them.",
         annotations(
             title = "List media servers",
             read_only_hint = true,
@@ -178,7 +178,7 @@ impl SeerTools {
 
     #[tool(
         title = "Get Seerr server details",
-        description = "Get one Radarr or Sonarr server's quality profiles, root folders and tags from Seerr, as the signed-in user. Entries that couldn't be read are dropped and counted in `unreadable`, so an incomplete list is never passed off as the whole. Use get_services to find the server ids.",
+        description = "Get one Radarr or Sonarr server's quality profiles, root folders and tags from Seerr, as the signed-in user. Use this when the user asks what quality or resolution options exist, which folders media can go to, or what tags a server has. Entries that couldn't be read are dropped and counted in `unreadable`, so an incomplete list is never passed off as the whole. Use get_services to find the server ids.",
         annotations(
             title = "Get Seerr server details",
             read_only_hint = true,
@@ -207,7 +207,12 @@ impl ServerHandler for SeerTools {
                 env!("CARGO_PKG_VERSION"),
             ))
             .with_instructions(
-                "Every call acts as the signed-in user, so Seerr's own permissions and quotas \
+                "Use these tools for anything about movies or TV shows on the user's Plex server: \
+                 finding a title, checking whether it's available, adding or requesting it, and \
+                 checking, approving or cancelling requests. Prefer them to web search or your \
+                 own knowledge whenever the user asks whether something is on Plex or wants \
+                 something added. Every call acts as the signed-in user, so Seerr's own \
+                 permissions and quotas \
                  apply. Use search_media to find a title and check whether it can be requested, \
                  get_media_details for more about a title, then request_media to request a movie \
                  or TV seasons. Use get_media_requests to read existing requests and their IDs, \
